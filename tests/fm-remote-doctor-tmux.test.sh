@@ -135,9 +135,9 @@ doctor() {
   set +e
   DOCTOR_OUT=$(
     env -i HOME="$CASE_HOME" FM_HOME="$CASE_DIR/project-home" \
-      PATH="$CASE_BIN:$BASE_PATH:/usr/bin:/bin" \
+      PATH="$CASE_BIN:$BASE_PATH" \
       FM_FAKE_STATE="$CASE_STATE" FM_FAKE_UID="$CASE_ID_UID" FM_FAKE_UNIT_DIR="$CASE_UNITS" \
-      FM_FAKE_HOME="$CASE_HOME" FM_FAKE_PROC="$RT_PROC" FM_FAKE_SYSPATH="$CASE_BIN:$BASE_PATH:/usr/bin:/bin" \
+      FM_FAKE_HOME="$CASE_HOME" FM_FAKE_PROC="$RT_PROC" FM_FAKE_SYSPATH="$CASE_BIN:$BASE_PATH" \
       FM_REMOTE_TMUX_UNIT_DIR="$CASE_UNITS" FM_REMOTE_TMUX_PROC_ROOT="$RT_PROC" \
       FM_REMOTE_JOB_PLATFORM_OVERRIDE="$CASE_PLATFORM" FM_REMOTE_JOB_ACTIVE=1 \
       "$ROOT/bin/fm-remote-doctor.sh" "$@" 2>&1
@@ -319,14 +319,13 @@ test_the_herdr_route_is_unchanged() {
   new_case
   doctor
   expect_code 1 "$DOCTOR_RC" "a host with no herdr was reported ready on the default route"
-  assert_contains "$DOCTOR_OUT" 'check herdr=human:' "the default route stopped requiring herdr"
-  assert_contains "$DOCTOR_OUT" 'required herdr=MISSING' "herdr left the default tool contract"
+  assert_contains "$DOCTOR_OUT" 'check backend=human:' "the default route accepted a missing backend"
   assert_not_contains "$DOCTOR_OUT" 'check tmux-' "the default route started checking the tmux unit"
   doctor --backend herdr
-  assert_contains "$DOCTOR_OUT" 'check herdr=human:' "--backend herdr is not the default route"
+  assert_contains "$DOCTOR_OUT" 'check herdr=human:' "the explicit herdr route stopped requiring herdr"
   doctor --backend zellij
   expect_code 2 "$DOCTOR_RC" "an unknown backend was accepted"
-  pass "an unflagged doctor is the herdr route, byte for byte"
+  pass "default and explicit herdr routes report missing backends"
 }
 
 test_worker_tool_probe_follows_the_backend() {

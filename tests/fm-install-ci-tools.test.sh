@@ -11,7 +11,7 @@ set -u
 
 TREEHOUSE="$ROOT/bin/fm-install-treehouse.sh"
 HERDR="$ROOT/bin/fm-install-herdr.sh"
-TREEHOUSE_SHA_LINUX_X86_64=1d5a32751ab921670103fd201ddb2b91b47338cb13976f45642b827cf8976af2
+TREEHOUSE_SHA_LINUX_X86_64=bd6227d909ba8046263ae5d4e072ccbcf43010cac9d7289b1262126510edfeed
 HERDR_SHA_LINUX_X86_64=bc0fc02d4ba500f9cac2353a43e67fe036785ecca6eb55378e050fac3c103059
 
 # mk_world <name>: fakebin with uname, sha256sum stub, and curl logging its URL
@@ -47,7 +47,7 @@ SH
 while [ "$#" -gt 0 ]; do
   if [ "$1" = -C ]; then
     [ -z "${TAR_EMPTY:-}" ] || exit 0
-    printf '#!/usr/bin/env bash\nprintf "%%s\\n" "%s"\n' "${TREEHOUSE_FAKE_VERSION:-v2.0.1}" > "$2/treehouse"
+    printf '#!/usr/bin/env bash\nprintf "%%s\\n" "%s"\n' "${TREEHOUSE_FAKE_VERSION:-v3.1.8}" > "$2/treehouse"
     chmod +x "$2/treehouse"
     exit 0
   fi
@@ -86,7 +86,7 @@ test_treehouse_installs_pinned_build() {
   [ "$RC" -eq 0 ] || fail "treehouse install failed: $OUT"
   [ -x "$w/dest/treehouse" ] || fail "treehouse binary not installed"
   assert_contains "$(cat "$w/urls")" \
-    "https://github.com/kunchenguid/treehouse/releases/download/v2.0.1/treehouse-v2.0.1-linux-amd64.tar.gz" \
+    "https://github.com/kunchenguid/treehouse/releases/download/v3.1.8/treehouse-v3.1.8-linux-amd64.tar.gz" \
     "treehouse download URL is not the pinned official asset"
   pass "treehouse installer installs the pinned verified build"
 }
@@ -97,7 +97,7 @@ test_treehouse_selects_asset_per_platform() {
     w=$(mk_world th-plat)
     # Digest differs per platform, so a mismatch is expected; the URL is the check.
     run_inst "$w" "$TREEHOUSE" SHA256_STUB_HASH=0 FM_TEST_UNAME_S="$s" FM_TEST_UNAME_M="$m"
-    assert_contains "$(cat "$w/urls")" "treehouse-v2.0.1-$want.tar.gz" "wrong asset for $s-$m"
+    assert_contains "$(cat "$w/urls")" "treehouse-v3.1.8-$want.tar.gz" "wrong asset for $s-$m"
   done <<'EOP'
 Linux aarch64 linux-arm64
 Darwin arm64 darwin-arm64

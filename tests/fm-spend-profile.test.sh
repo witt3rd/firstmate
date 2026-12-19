@@ -108,6 +108,7 @@ spawn_ship() {
   local id=$1
   shift
   fm_test_spawn_brief "$HOME_DIR" "$id"
+  printf '{"task":"%s","status":"off","profile":null}\n' "$id" > "$HOME_DIR/data/$id/dispatch-resolution.json"
   : > "$CASE/launch.log"
   : > "$FAKEBIN/.spawn-window"
   FM_FAKE_LAUNCH_LOG="$CASE/launch.log" \
@@ -227,6 +228,8 @@ test_an_unmapped_project_is_refused() {
   expect_code 1 "$rc" "an unmapped project must refuse"
   assert_refused_before_launch sp-unmapped "$out" "project 'brand-new-app' is not in project_profiles"
   assert_absent "$CASE/pi-checks" "an unmapped project must refuse before any sign-in check"
+  mkdir -p "$HOME_DIR/data/sp-unmapped-scout"
+  printf '{"task":"sp-unmapped-scout","status":"off","profile":null}\n' > "$HOME_DIR/data/sp-unmapped-scout/dispatch-resolution.json"
   out=$(FM_FAKE_LAUNCH_LOG="$CASE/launch.log" fm_test_run_spawn "$HOME_DIR" "$WT" "$FAKEBIN" sp-unmapped-scout "$PROJ" --scout --harness pi --model "$CHEAP"); rc=$?
   expect_code 1 "$rc" "an unmapped project must refuse a scout too"
   assert_contains "$out" "is not in project_profiles" "the scout refusal should say why"
