@@ -1745,20 +1745,18 @@ spawn_remote_secondmate() {
   # existed names none, so it is herdr. bin/fm-remote-doctor.sh gates that host
   # on the selected backend, and the remote home's config/backend never
   # overrides the selection.
-  route_backend=$(secondmate_registry_field "$DATA/secondmates.md" "$id" backend 2>/dev/null || true)
-  if [ -n "$route_backend" ] && [ -n "${BACKEND_ARG:-}" ] && [ "$BACKEND_ARG" != "$route_backend" ]; then
+  if [ -n "${BACKEND_ARG:-}" ] && [ "$BACKEND_ARG" != "$route_backend" ] &&
+    { [ "$route_backend" = tmux ] || [ "$BACKEND_ARG" != rex ]; }; then
     fm_lock_release "$registry_lock" || true
     fm_lock_release "$SPAWN_TASK_LOCK" || true
     echo "error: a remote secondmate runs only on its route's $route_backend backend, not '$BACKEND_ARG'" >&2
     return 1
   fi
   backend=${BACKEND_ARG:-$route_backend}
-  if [ -z "$backend" ] && [ -f "$meta" ]; then
-    backend=$(fm_meta_get "$meta" remote_backend)
+  if [ -z "${BACKEND_ARG:-}" ] && [ "$route_backend" = herdr ] && [ -f "$meta" ] &&
+    [ "$(fm_meta_get "$meta" remote_backend)" = rex ]; then
+    backend=rex
   fi
-  case "${backend:--}" in
-  -) backend=herdr ;;
-  esac
   if [ "$backend" != tmux ] && ! fm_backend_capable "$backend" remote-secondmate; then
     fm_lock_release "$registry_lock" || true
     fm_lock_release "$SPAWN_TASK_LOCK" || true
@@ -2400,7 +2398,8 @@ spawn_abort_cleanup() {
   # atomic replacement rather than racing it. A polytoken spawn instead retakes
   # that lock once for a later failure whose record was rolled back. The
   # release itself never removes another task's claim.
-  if [ "$SPAWN_SLOT_CLAIMED" = 1 ] && [ "$SPAWN_LEASE_RETURN_FAILED" = 0 ] && [ -n "${WT:-}" ] &&
+  if [ "$SPAWN_SLOT_CLAIMED" = 1 ] && [ -n "${WT:-}" ] &&
+    { [ "$SPAWN_LEASE_RETURN_FAILED" = 0 ] || { [ "$HARNESS" = polytoken ] && [ "$SPAWN_ENDPOINT_CLOSED" = 1 ]; }; } &&
     [ ! -e "$STATE/$ID.meta" ] && [ ! -L "$STATE/$ID.meta" ] &&
     fm_treehouse_pool_slot "$PROJ_ABS" "$WT"; then
     SPAWN_SLOT_CLAIMED=0

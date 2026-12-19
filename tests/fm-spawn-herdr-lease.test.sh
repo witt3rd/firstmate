@@ -95,7 +95,7 @@ case "${1:-} ${2:-}" in
     payload=${4:-}
     is_staged_launch=0
     case "$payload" in
-      ". '"*"'") staged=${payload#". '"}; staged=${staged%"'"}; is_staged_launch=1; [ ! -f "$staged" ] || payload=$(cat "$staged") ;;
+      "/bin/sh -c 'set -m; . \"\$0\"' '"*"'") staged=${payload##*"' '"}; staged=${staged%"'"}; is_staged_launch=1; [ ! -f "$staged" ] || payload=$(cat "$staged") ;;
     esac
     case "$payload" in
       'builtin cd -- '*) path=${payload#builtin cd -- }; path=${path#\'}; path=${path%\'}
