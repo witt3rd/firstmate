@@ -49,6 +49,12 @@ export ACTIVE_SEEDED_CONTROL POST_CREATE_ABORT_CONTROL TMP_ROOT
 cat > "$FAKEBIN/herdr" <<'SH'
 #!/usr/bin/env bash
 set -u
+# Hold after projection binding, at the leased worktree handoff.
+if [[ ${4:-} == 'builtin cd -- '* && ${ALLOCATION_HANDSHAKE_ROLE:-} = hold ]]; then
+  printf 'held\n' > "$ALLOCATION_EVENTS"
+  IFS= read -r -t 120 released < "$ALLOCATION_RELEASE" || exit 1
+  [ "$released" = release ] || exit 1
+fi
 {
   first=1
   for arg in "$@"; do
@@ -260,11 +266,6 @@ allocation_args=("$@")
 if [ "${1:-}" = --root ]; then allocation_args=("${@:3}"); fi
 if [ "${allocation_args[0]:-}" = get ] && [ "${allocation_args[1]:-}" = --lease ]; then
   case "${ALLOCATION_HANDSHAKE_ROLE:-}" in
-    hold)
-      printf 'held\n' > "$ALLOCATION_EVENTS"
-      IFS= read -r -t 120 released < "$ALLOCATION_RELEASE" || exit 1
-      [ "$released" = release ] || exit 1
-      ;;
     observe)
       printf 'resumed\n' > "$ALLOCATION_EVENTS"
       ;;

@@ -1404,7 +1404,7 @@ case "$1" in
   get) [ -f "$dir/terminal.json" ] || exit 3; cat "$dir/terminal.json" ;;
   send)
     case "${*: -1}" in
-      'cd -- '*) [ ! -e "$dir/refuse-cd" ] ;;
+      'builtin cd -- '*) [ ! -e "$dir/refuse-cd" ] ;;
       '. '*)
         cd "$(jq -r .cwd "$dir/terminal.json")"
         bash -c "${*: -1}"
@@ -1424,6 +1424,8 @@ dir=$(cd "$(dirname "$0")/.." && pwd)
 case "$1 $2" in
   'get --lease') printf '%s\n' "$4" > "$dir/holder"; echo "$dir/wt" ;;
   'return --force')
+    [ "$3" = --if-lease-holder ] && [ "$4" = "$(cat "$dir/holder")" ] || exit 1
+    shift 2
     [ "$3" = "$dir/wt" ]
     [ ! -e "$dir/terminal.json" ]
     git -C "$3" reset --hard origin/main

@@ -628,9 +628,9 @@ assert_no_grep '- seed-toolless ' "$TMP_ROOT/seed-parent/data/secondmates.md" \
   "the refused route survived the preflight rollback"
 assert_absent "$TMP_ROOT/seed-parent/data/seed-toolless/brief.md" \
   "the refused route left its scaffolded charter behind"
-[ "$(cat "$DOCTOR_LOG")" = 'doctor-human -
+[ "$(cat "$DOCTOR_LOG")" = 'doctor-human --backend
 doctor-human --fix
-doctor-human -' ] || fail "the seed did not run the check, repair, re-check sequence"$'\n'"$(cat "$DOCTOR_LOG")"
+doctor-human --backend' ] || fail "the seed did not run the check, repair, re-check sequence"$'\n'"$(cat "$DOCTOR_LOG")"
 pass "remote seeding checks, repairs, and re-checks readiness, then stops on a remaining gap"
 
 # The same gate must accept a host whose only gaps were repairable.
@@ -642,9 +642,9 @@ out=$(FM_SECONDMATE_CHARTER='Repairable host charter.' FM_SECONDMATE_SCOPE='repa
   || fail "seeding refused a host whose gaps the repair closed"$'\n'"$out"
 assert_present "$TMP_ROOT/seed-repair-home/.fm-secondmate-home" "the repaired host was never provisioned"
 assert_grep '- seed-repair ' "$TMP_ROOT/seed-parent/data/secondmates.md" "the repaired route was not registered"
-[ "$(cat "$DOCTOR_LOG")" = 'doctor-fixable -
+[ "$(cat "$DOCTOR_LOG")" = 'doctor-fixable --backend
 doctor-fixable --fix
-doctor-fixable -' ] || fail "the repaired seed did not re-check after its repair"$'\n'"$(cat "$DOCTOR_LOG")"
+doctor-fixable --backend' ] || fail "the repaired seed did not re-check after its repair"$'\n'"$(cat "$DOCTOR_LOG")"
 pass "remote seeding proceeds once the repair closes every gap"
 
 # Seeding must not need a copy of the project in this home: firstmate names the

@@ -54,30 +54,33 @@ case "${1:-}" in
     exit 0
     ;;
   send-keys)
-    text=${4:-}
-    case "$text" in
-      'treehouse get')
-        printf '%s\n' "$text" >> "$FM_FAKE_TREEHOUSE_LOG"
-        printf '%s\n' "$FM_FAKE_DEFAULT_SLOT" > "$FM_FAKE_PANE_FILE"
-        ;;
-      "treehouse --root '"*"' get")
-        printf '%s\n' "$text" >> "$FM_FAKE_TREEHOUSE_LOG"
-        root=${text#"treehouse --root '"}
-        root=${root%"' get"}
+    case ${4:-} in
+      'builtin cd -- '*) bash -c "$4 && pwd -P" > "$FM_FAKE_PANE_FILE" ;;
+    esac
+    ;;
+esac
+SH
+  cat > "$fakebin/treehouse" <<'SH'
+#!/usr/bin/env bash
+set -eu
+slot=$FM_FAKE_DEFAULT_SLOT
+case $1 in
+      --root)
+        root=$2
+        shift 2
+        printf "treehouse --root '%s' get\n" "$root" >> "$FM_FAKE_TREEHOUSE_LOG"
         pool="$root/.treehouse/project-pool"
         slot="$pool/1/project"
         mkdir -p "$pool"
         printf '{"worktrees":[]}\n' > "$pool/treehouse-state.json"
         git -C "$FM_FAKE_PANE_PATH" worktree add --quiet --detach "$slot" >/dev/null 2>&1 || exit 1
-        printf '%s\n' "$slot" > "$FM_FAKE_PANE_FILE"
         ;;
-    esac
-    exit 0
-    ;;
+      get) echo 'treehouse get' >> "$FM_FAKE_TREEHOUSE_LOG" ;;
 esac
-exit 0
+[ "$1 $2 $3" = 'get --lease --lease-holder' ]
+echo "$slot"
 SH
-  chmod +x "$fakebin/tmux"
+  chmod +x "$fakebin/tmux" "$fakebin/treehouse"
   fm_test_fake_sleep_noop "$fakebin"
   printf '%s\n' "$fakebin"
 }

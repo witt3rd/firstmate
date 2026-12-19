@@ -49,13 +49,6 @@ set -u
 D=$FM_FAKE_DIR
 printf '%s\n' "$*" >> "$D/treehouse-log"
 [ "${1:-}" != --root ] || shift 2
-if [ -f "$D/model.json" ] && [ "${1:-}" = get ]; then
-  id=${4:-}
-  printf 'allocated %s\n' "$id" > "$D/events"
-  if [ -p "$D/release-$id" ]; then
-    read -r -t 60 _ < "$D/release-$id" || exit 1
-  fi
-fi
 case "$*" in
   'get --lease '*) [ ! -f "$D/lease-fails" ] || { echo 'lease failed' >&2; exit 1; }
     printf '%s\n' "$FM_FAKE_SLOT" ;;
@@ -69,6 +62,10 @@ SH
 set -u
 D=$FM_FAKE_DIR
 if [ -f "$D/model.json" ]; then
+  if [[ ${4:-} == 'builtin cd -- '* ]]; then
+    printf 'allocated %s\n' "$FM_TEST_ID" > "$D/events"
+    read -r -t 60 _ < "$D/release-$FM_TEST_ID" || exit 1
+  fi
   exec python3 "$FM_PROJECTION_FAKE" "$@"
 fi
 printf '%s\n' "$*" >> "$D/herdr-log"
@@ -101,7 +98,7 @@ case "${1:-} ${2:-}" in
       ". '"*"'") staged=${payload#". '"}; staged=${staged%"'"}; is_staged_launch=1; [ ! -f "$staged" ] || payload=$(cat "$staged") ;;
     esac
     case "$payload" in
-      'cd -- '*) path=${payload#cd -- }; path=${path#\'}; path=${path%\'}
+      'builtin cd -- '*) path=${payload#builtin cd -- }; path=${path#\'}; path=${path%\'}
         sends=$(cat "$D/cd-sends" 2>/dev/null || printf 0)
         sends=$((sends + 1)); printf '%s' "$sends" > "$D/cd-sends"
         : > "$D/cd-sent"
@@ -154,7 +151,7 @@ run_lease_spawn() {  # <case-dir> <id> [extra spawn args...]
   env -u HERDR_ENV -u HERDR_PANE_ID -u HERDR_SESSION -u HERDR_SOCKET_PATH \
     -u HERDR_TAB_ID -u HERDR_WORKSPACE_ID \
     PATH="$dir/fakebin:$PATH" FM_HOME="$dir/home" FM_FAKE_DIR="$dir/fake" \
-    FM_FAKE_SLOT="$dir/slot" HOME="$dir/user-home" CLAUDE_CONFIG_DIR='' \
+    FM_FAKE_SLOT="$dir/slot" FM_TEST_ID="$id" HOME="$dir/user-home" CLAUDE_CONFIG_DIR='' \
     FM_SPAWN_NO_GUARD=1 FM_PROJECTION_FAKE="$ROOT/tests/fixtures/herdr-projection-fake.py" \
     "$SPAWN" "$id" "$dir/project" --backend herdr --mode no-mistakes --yolo off "$@" 2>&1
 }
@@ -226,7 +223,7 @@ test_aborted_spawn_names_the_lease_it_keeps() {
   [ "$status" -ne 0 ] || fail "spawn launched into a dirty leased copy"$'\n'"$out"
   [ ! -e "$dir/home/state/$id.meta" ] || fail "refused spawn published task metadata"
   assert_contains "$out" "stays leased to $id" "an abort did not name the lease that outlives the pane"
-  assert_contains "$out" "treehouse return --force $dir/slot" "an abort did not name the command that releases it"
+  assert_contains "$out" "treehouse return --force --if-lease-holder $id $dir/slot" "an abort did not name the command that releases it"
   [ ! -e "$dir/fake/returned" ] || fail "an abort with the endpoint still open returned a slot the operator may want to inspect"
   pass "an aborted spawn keeps the lease and names the command that releases it"
 }
@@ -240,7 +237,7 @@ test_rolled_back_spawn_after_launch_names_the_lease_it_keeps() {
   [ "$status" -ne 0 ] || fail "spawn succeeded although its launch was not delivered"$'\n'"$out"
   [ ! -e "$dir/home/state/$id.meta" ] || fail "the failed spawn kept its task record"
   assert_contains "$out" "stays leased to $id" "a rolled-back spawn after its launch left the lease unnamed"
-  assert_contains "$out" "treehouse return --force $dir/slot" "a rolled-back spawn after its launch did not name the command that releases it"
+  assert_contains "$out" "treehouse return --force --if-lease-holder $id $dir/slot" "a rolled-back spawn after its launch did not name the command that releases it"
   [ ! -e "$dir/fake/returned" ] || fail "an abort with the endpoint still open returned a slot the operator may want to inspect"
   pass "a spawn rolled back after its launch keeps the lease and names the command that releases it"
 }

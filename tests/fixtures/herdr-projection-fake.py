@@ -119,8 +119,8 @@ with (root / "model.lock").open("w") as lock:
         if payload.startswith(". '"):
             payload = Path(shlex.split(payload)[1]).read_text()
         current = next(item for item in panes if item["pane_id"] == args[2])
-        if payload.startswith("cd -- "):
-            current["cwd"] = current["foreground_cwd"] = shlex.split(payload)[2]
+        if payload.startswith("builtin cd -- "):
+            current["cwd"] = current["foreground_cwd"] = shlex.split(payload)[3]
         elif "encode launch-brief" in payload or "Firstmate operational input waiting: read" in payload:
             state["agents"].append(args[2])
     elif command == ("pane", "send-keys") or args[0] == "server" or command[:1] == ("terminal",):

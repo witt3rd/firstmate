@@ -2117,7 +2117,7 @@ spawn_acquire_treehouse_lease() {
     echo "error: could not create a scratch file to capture treehouse get's message for task $ID" >&2
     exit 1
   }
-  if ! lease_out=$(cd "$PROJ_ABS" && treehouse get --lease --lease-holder "$ID" 2>"$SPAWN_LEASE_ERR_FILE"); then
+  if ! lease_out=$(cd "$PROJ_ABS" && spawn_treehouse get --lease --lease-holder "$ID" 2>"$SPAWN_LEASE_ERR_FILE"); then
     # The limit message is a single line; keep just that line so the update and
     # setup banners Treehouse prints around it do not bury it.
     lease_msg=$(grep -E 'worktrees are in use|max_trees' "$SPAWN_LEASE_ERR_FILE" | tr '\n' ' ')
@@ -2154,7 +2154,7 @@ spawn_acquire_treehouse_lease() {
 # Treehouse resolves the right pool, exactly as bin/fm-teardown.sh does.
 spawn_return_treehouse_lease() {
   command -v treehouse >/dev/null 2>&1 || return 1
-  ( cd "$PROJ_ABS" && treehouse return --force --if-lease-holder "$ID" "$WT" >/dev/null 2>&1 )
+  ( cd "$PROJ_ABS" && spawn_treehouse return --force --if-lease-holder "$ID" "$WT" >/dev/null 2>&1 )
 }
 
 # Non-forced unlink arbitration for a delivered Orca source-mode launch file:
@@ -2329,7 +2329,7 @@ spawn_abort_cleanup() {
   # Firstmate wiring, task temp root, and staged launch file it wrote go with it.
   # Once a launch was delivered into an endpoint still open, a worker may be
   # running there, so those stay for the operator, as the refusal says.
-  if [ "$status" -ne 0 ] && [ "${HARNESS:-}" = polytoken ] &&
+  if [ "$status" -ne 0 ] && { [ "${HARNESS:-}" = polytoken ] || [ "$HC_KEEP_LEASED" = 1 ]; } &&
     { [ "$SPAWN_FRESH_ENDPOINT_OPENED" = 1 ] || [ "$SPAWN_FRESH_WIRING_PENDING" = 1 ] ||
       [ "$SPAWN_TASK_TMP_CREATED" = 1 ] || [ -n "$SPAWN_STAGED_LAUNCH_FILE" ]; } &&
     [ "$RELAUNCH" -eq 0 ] &&
@@ -2382,9 +2382,11 @@ spawn_abort_cleanup() {
   if [ "$SPAWN_LEASE_HELD" = 1 ] && [ -n "${WT:-}" ] &&
     [ ! -e "$STATE/$ID.meta" ] && [ ! -L "$STATE/$ID.meta" ]; then
     SPAWN_LEASE_HELD=0
-    if [ "$SPAWN_LAUNCH_SENT" = 1 ] && [ "$SPAWN_ENDPOINT_CLOSED" != 1 ]; then
+    if [ "$SPAWN_LAUNCH_SENT" = 1 ] ||
+      { [ "$BACKEND" = herdr ] && [ -n "${T:-}" ] && [ "$SPAWN_ENDPOINT_CLOSED" != 1 ]; } ||
+      [ -n "$(git -C "$WT" status --porcelain || echo unreadable)" ]; then
       SPAWN_LEASE_RETURN_FAILED=1
-      echo "warning: task $ID's worker may still be running in $WT, so its Treehouse lease was left in place; once it has stopped, release it with: treehouse return --force --if-lease-holder $ID $WT" >&2
+      echo "warning: $WT stays leased to $ID; once inspected, release it with: treehouse return --force --if-lease-holder $ID $WT" >&2
     elif ! spawn_return_treehouse_lease; then
       SPAWN_LEASE_RETURN_FAILED=1
       echo "warning: could not return task $ID's Treehouse lease on $WT; release it with: treehouse return --force --if-lease-holder $ID $WT" >&2
@@ -5587,15 +5589,6 @@ if [ -e "$STATE/$ID.backlog-close" ] || [ -L "$STATE/$ID.backlog-close" ]; then
   exit 1
 fi
 
-# Lease outside the terminal so the slot survives loss of its processes.
-spawn_lease_task_slot() {
-  WT=$(cd "$PROJ_ABS" && spawn_treehouse get --lease --lease-holder "$ID") || {
-    echo "error: treehouse get --lease failed to lease a worktree for $ID from $PROJ_ABS${T:+; $(spawn_endpoint_hint)}" >&2
-    exit 1
-  }
-  [ -n "$WT" ] || { echo "error: treehouse get --lease did not report a worktree for $ID" >&2; exit 1; }
-}
-
 W="fm-$ID"
 if [ "$RELAUNCH" -eq 1 ]; then
   # A secondmate's home already resolved WT above through the same validation a
@@ -6016,7 +6009,6 @@ EOF
     HC_CWD=$PROJ_ABS
     HC_SES=$(fm_backend_hc_container_ensure) || exit 1
     if [ "${FM_HC_KEEP_TASKS:-}" = 1 ]; then
-      spawn_lease_task_slot
       HC_KEEP_LEASED=1
       validate_spawn_worktree "treehouse get --lease" "$WT (leased to $ID)"
       HC_CWD=$WT
@@ -6119,7 +6111,7 @@ EOF
   # Orca and the Herdr projection own their own abort cleanup above; every other
   # endpoint a fresh polytoken spawn opened is closed by spawn_abort_cleanup when
   # the spawn ends with no record before its launch is delivered.
-  if [ "$HARNESS" = polytoken ] && [ "$BACKEND" != orca ] && [ "${HERDR_PROJECTED:-0}" -ne 1 ]; then
+  if { [ "$HARNESS" = polytoken ] || [ "$HC_KEEP_LEASED" = 1 ]; } && [ "$BACKEND" != orca ] && [ "${HERDR_PROJECTED:-0}" -ne 1 ]; then
     SPAWN_FRESH_ENDPOINT_OPENED=1
   fi
 fi

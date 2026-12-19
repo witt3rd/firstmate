@@ -1775,6 +1775,10 @@ require_recorded_pr_identity() {
   existing=$(grep '^pr=' "$META" | tail -1 | cut -d= -f2- || true)
   [ -n "$existing" ] || return 0
   [ "$existing" = "$URL" ] && return 0
+  if [ -n "$EXPECTED_HEAD" ]; then
+    echo "error: task $ID is bound to $existing, not $URL" >&2
+    return 1
+  fi
   # Parsed in a subshell so FM_PR_* stays the new URL's identity for every
   # caller after this gate; only the already-notified verdict escapes.
   if ( fm_pr_url_parse "$existing" \
