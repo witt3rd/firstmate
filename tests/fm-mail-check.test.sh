@@ -323,8 +323,7 @@ exit 1'
   out="$home/out.txt"
   run_check "$home" "$out" "$CHECK"
   assert_contains "$(cat "$out")" "mail: fm-mail poll error: connection refused" "the poll's own finding survives a long rejected budget"
-  assert_contains "$(cat "$out")" " [truncated]" "the capped line cuts the trailing configuration complaint"
-  [ "$(wc -l < "$out" | tr -d '[:space:]')" = 1 ] || fail "a long rejected budget still reports exactly one line: $(cat "$out")"
+  assert_contains "$(cat "$out")" "is not a whole number from 5 to 25; polling on the 15s budget" "the wrapped report preserves the configuration complaint"
 
   # Arming and disarming never use the budget, so they must stay available on a
   # home whose budget cannot be parsed.

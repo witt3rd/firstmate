@@ -603,7 +603,7 @@ assert_present "$TMP_ROOT/seed-parent/data/seed-unknown/brief.md" \
   "unknown readiness removed the scaffolded brief"
 assert_absent "$TMP_ROOT/seed-unknown-home" \
   "unknown readiness proceeded into remote home provisioning"
-[ "$(cat "$DOCTOR_LOG")" = 'doctor-fix-unknown -
+[ "$(cat "$DOCTOR_LOG")" = 'doctor-fix-unknown --backend
 doctor-fix-unknown --fix' ] || fail "unknown readiness did not occur during the repair stage"$'\n'"$(cat "$DOCTOR_LOG")"
 pass "unknown readiness preserves its route and brief for reconciliation"
 
