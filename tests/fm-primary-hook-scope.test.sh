@@ -37,7 +37,7 @@ install_command_hook_fixture() { # <root> <registration>
   mkdir -p "$root/bin" "$root/$(dirname "$registration")"
   printf '# Firstmate hook fixture\n' > "$root/AGENTS.md"
   cp "$ROOT/$registration" "$root/$registration"
-  for script in fm-sessionstart-run.sh fm-arm-pretool-check.sh fm-cd-pretool-check.sh \
+  for script in fm-destructive-pretool-check.sh fm-sessionstart-run.sh fm-arm-pretool-check.sh fm-cd-pretool-check.sh \
     fm-subagent-pretool-check.sh fm-turnend-guard.sh fm-claude-stop-autoarm.sh \
     fm-sessionstart-cursor.sh fm-turnend-guard-cursor.sh fm-sessionstart-nudge.sh \
     fm-turnend-guard-grok.sh fm-host-mirror.sh fm-stow-guard.sh fm-codex-stop-park.sh; do
@@ -85,8 +85,13 @@ assert_command_registration_scope() { # <label> <registration>
 
   rm -f "$calls"
   run_registered_commands "$root" "$registration" "$calls" task-probe
-  [ ! -e "$calls" ] || fail "$label registration invoked a primary hook under FM_TASK_ID"
-  pass "$label command hooks are active in primary sessions and inert in task workers"
+  case "$label" in
+    claude|codex|cursor)
+      [ "$(cat "$calls")" = fm-destructive-pretool-check.sh ] \
+        || fail "$label worker should invoke only the shared destructive check" ;;
+    *) [ ! -e "$calls" ] || fail "$label registration invoked a primary hook under FM_TASK_ID" ;;
+  esac
+  pass "$label command hooks respect primary and worker scope"
 }
 
 test_command_hook_families_respect_task_scope() {
@@ -299,7 +304,8 @@ const pi = {
 };
 
 await mod.default(pi);
-if (process.env.MODE === "worker" && calls.length !== 0) {
+const expected = process.env.EXT.endsWith('/fm-primary-turnend-guard.ts') ? ['on:tool_call'] : [];
+if (JSON.stringify(calls) !== JSON.stringify(expected)) {
   throw new Error(`task worker extension registered: ${calls.join(",")}`);
 }
 JS
