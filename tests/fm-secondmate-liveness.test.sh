@@ -1005,8 +1005,8 @@ test_remote_full_probe_rex_backend_drift() {
   [ "$out" = "skipped|alive|0|||alive remote endpoint runs on backend 'herdr', but this home recorded 'rex'; migrate or retire it explicitly" ] \
     || fail "a herdr route under a rex record must be reported, got: $out"
 
-  out=$(probe_remote "$w" full FM_FAKE_ROUTE_BACKEND=tmux)
-  [ "$out" = "skipped|alive|0|||alive remote endpoint is recorded on backend 'tmux'; migrate or retire it explicitly" ] \
+  out=$(probe_remote "$w" full FM_FAKE_ROUTE_BACKEND=zellij)
+  [ "$out" = "skipped|alive|0|||alive remote endpoint is recorded on backend 'zellij'; migrate or retire it explicitly" ] \
     || fail "an unsupported remote backend must be reported, got: $out"
   pass "full probe: remote backend drift is reported, never migrated"
 }

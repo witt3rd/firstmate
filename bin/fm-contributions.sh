@@ -298,6 +298,7 @@ read_saved() {
     fm_basename_to task "$dir"
     if [ -L "$file" ] || [ -L "$dir" ] || [ ! -f "$file" ] || [ "$(wc -c < "$file")" -gt "$MAX_RECORD_BYTES" ]; then
       ERRORS=$((ERRORS + 1))
+      BAD_FILES="$BAD_FILES${BAD_FILES:+, }$file"
       rejected+=("$task")
       continue
     fi

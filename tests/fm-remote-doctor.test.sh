@@ -1472,7 +1472,7 @@ doctor --backend rex --fix
 expect_code 1 "$DOCTOR_RC" "--fix reported a rex-less host as ready for rex"
 assert_not_contains "$DOCTOR_OUT" 'fix rex=applied' "--fix claimed to have installed rex"
 assert_not_contains "$DOCTOR_OUT" 'fix rex-server=applied' "--fix claimed a rex server without a rex CLI"
-doctor --backend tmux
+doctor --backend zellij
 expect_code 2 "$DOCTOR_RC" "an unknown --backend was accepted"
 pass "an explicit rex request needs the CLI on PATH, and --backend rejects unknown backends"
 

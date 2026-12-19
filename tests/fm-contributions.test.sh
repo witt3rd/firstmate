@@ -1156,7 +1156,7 @@ test_rejected_sole_owner_never_uses_a_read_slot() {
     at=$(jq -nr --arg now "$NOW" --argjson cycle "$cycle" '(($now | fromdateiso8601) + $cycle * 300) | todateiso8601')
     expected=$(with_home "$home" env FM_CONTRIBUTIONS_NOW="$at" "$ROOT/bin/fm-contributions.sh" poll) \
       || fail 'a rejected sole owner aborted the sweep'
-    [ "$expected" = 'contributions: 1 unreadable durable record(s)' ] || fail "unreadable warning changed: $expected"
+    [ "$expected" = "contributions: 1 unreadable durable record(s): $home/data/delivery/contributions.json" ] || fail "unreadable warning changed: $expected"
     case "$cycle" in
       0) expected='10 11' ;;
       1) expected='10 11 12 13' ;;
