@@ -517,6 +517,19 @@ function runDestructiveCheck(command: string): Promise<{ code: number; stderr: s
 }
 
 export default function (pi: ExtensionAPI) {
+  if (process.env.FM_TASK_ID) {
+    pi.on?.("tool_call", async (event) => {
+      if (!event || event.type !== "tool_call" || event.toolName !== "bash") return {};
+      const command = String((event.input as { command?: unknown })?.command ?? "");
+      if (!command) return {};
+      const destructiveResult = await runDestructiveCheck(command);
+      if (destructiveResult.code === 2) {
+        return { block: true, reason: destructiveResult.stderr.trim() || "denied by the destructive-command guard" };
+      }
+      return {};
+    });
+    return;
+  }
   let sessionstartGeneration: SessionstartGeneration | null = null;
   let sessionstartExitListenerRegistered = false;
   let sessionStarts = 0;

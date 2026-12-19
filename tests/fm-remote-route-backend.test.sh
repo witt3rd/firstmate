@@ -69,12 +69,12 @@ test_readiness_passes_the_route_backend_to_the_doctor() {
   make_stub_bin "$TMP_ROOT/stub-tmux" '1 0 0'
   readiness "$TMP_ROOT/stub-tmux" tm
   expect_code 0 "$READINESS_RC" "a repaired tmux route was not ready"
-  assert_equals $'tm fm-remote-doctor.sh --backend tmux\ntm fm-remote-doctor.sh --backend tmux --fix\ntm fm-remote-doctor.sh --backend tmux' \
+  assert_equals $'tm fm-remote-doctor.sh --backend tmux\ntm fm-remote-doctor.sh --fix --automatic --backend tmux\ntm fm-remote-doctor.sh --backend tmux' \
     "$(cat "$TMP_ROOT/stub-tmux/calls.log")" "the gate did not check, repair, and re-check the tmux route"
   make_stub_bin "$TMP_ROOT/stub-herdr" '1 0 0'
   readiness "$TMP_ROOT/stub-herdr" hm
   expect_code 0 "$READINESS_RC" "a repaired herdr route was not ready"
-  assert_equals $'hm fm-remote-doctor.sh\nhm fm-remote-doctor.sh --fix\nhm fm-remote-doctor.sh' \
+  assert_equals $'hm fm-remote-doctor.sh --backend herdr\nhm fm-remote-doctor.sh --fix --automatic --backend herdr\nhm fm-remote-doctor.sh --backend herdr' \
     "$(cat "$TMP_ROOT/stub-herdr/calls.log")" "a herdr route's doctor calls changed"
   make_stub_bin "$TMP_ROOT/stub-red" '1 1 1'
   readiness "$TMP_ROOT/stub-red" tm
@@ -122,7 +122,7 @@ test_seed_records_the_route_backend() {
   rm -rf "$TMP_ROOT/seed"
   seed sm1 et /opt/fm/root /home/x/fm-home --backend=herdr --no-projects
   assert_not_contains "$(cat "$TMP_ROOT/seed/registry.during")" 'backend:' "an explicit herdr route changed the record's shape"
-  assert_not_contains "$(doctor_argv_of_first_ssh_call)" '--backend' "a herdr route's doctor call changed"
+  assert_contains "$(doctor_argv_of_first_ssh_call)" 'fm-remote-doctor.sh --backend herdr' "a herdr route did not pass --backend herdr"
   rm -rf "$TMP_ROOT/seed"
   seed sm1 et /opt/fm/root /home/x/fm-home --no-projects
   assert_not_contains "$(cat "$TMP_ROOT/seed/registry.during")" 'backend:' "the default route changed the record's shape"
